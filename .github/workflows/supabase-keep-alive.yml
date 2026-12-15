@@ -29,18 +29,18 @@ jobs:
           REST_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 \
             -H "apikey: $SUPABASE_KEY" \
             -H "Authorization: Bearer $SUPABASE_KEY" \
-            "$BASE_URL/rest/v1/users?select=id&limit=1")
-          echo "REST status: $REST_STATUS"
+            "$BASE_URL/rest/v1/users?select=id&limit=1") || CURL_RC=$?
+          echo "REST status: $REST_STATUS (curl exit: ${CURL_RC:-0})"
 
           AUTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 \
             -H "apikey: $SUPABASE_KEY" \
-            "$BASE_URL/auth/v1/health")
+            "$BASE_URL/auth/v1/health") || CURL_RC=$?
           echo "Auth status: $AUTH_STATUS"
 
           # 401/403 = projet actif mais RLS/clé restrictive ; l'activité est tout de même comptée.
           case "$REST_STATUS" in
             200|401|403) ;;
-            *) echo "::error::Supabase injoignable (REST $REST_STATUS), projet peut-être en pause"; exit 1 ;;
+            *) echo "::error::Supabase injoignable (REST $REST_STATUS, curl exit ${CURL_RC:-0}; 6 = hôte introuvable : vérifier le secret SUPABASE_URL ou la pause/suppression du projet)"; exit 1 ;;
           esac
 
           echo "Supabase actif"
